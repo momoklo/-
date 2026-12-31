@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>厦门 · 海上花园微缩舆图 — 3D 旅行导览沙盘</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="canvas-wrap" aria-label="厦门3D微缩沙盘交互画布"></div>
+
+  <!-- 2D 投影景点标牌层 -->
+  <div id="pin-layer" aria-hidden="false"></div>
+
+  <!-- 博物馆展签式左上标题铭牌 -->
+  <header class="museum-header" id="museum-header">
+    <div class="header-seal" aria-hidden="true">鹭</div>
+    <div class="header-titles">
+      <div class="header-kicker">ORIENTAL SHANSHUI · MINIATURE DIORAMA</div>
+      <h1 class="header-main">厦门 · 海上花园微缩舆图</h1>
+      <p class="header-sub">点击地标探索位置、看点与游玩贴士 · 拖拽旋转 / 滚轮缩放 / 右键平移</p>
+    </div>
+  </header>
+
+  <!-- 右上角轻量工具栏 -->
+  <aside class="top-controls" aria-label="视图与光影控制">
+    <div class="control-group lighting-group" role="group" aria-label="光影时辰">
+      <button class="ctrl-chip" data-time="dawn" title="晨曦薄雾">晨雾</button>
+      <button class="ctrl-chip is-active" data-time="afternoon" title="午后暖阳（推荐）">暖阳</button>
+      <button class="ctrl-chip" data-time="sunset" title="夕照鎏金">夕照</button>
+      <button class="ctrl-chip" data-time="night" title="华灯初上">夜景</button>
+    </div>
+    <div class="control-group layer-group" role="group" aria-label="图层开关">
+      <button class="ctrl-btn is-active" id="btn-labels" title="切换景点标牌">标牌</button>
+      <button class="ctrl-btn is-active" id="btn-contours" title="切换山水等高线">等高线</button>
+      <button class="ctrl-btn is-active" id="btn-animate" title="暂停/播放船只缆车与列车">动态</button>
+      <button class="ctrl-btn" id="btn-orbit" title="自动巡游展示">巡游</button>
+      <button class="ctrl-btn" id="btn-reset" title="重置全景视角 (R)">全景</button>
+    </div>
+  </aside>
+
+  <!-- 左侧可折叠导览目录（片区景点 + 经典路线） -->
+  <nav class="guide-drawer" id="guide-drawer" aria-label="景点索引与推荐路线">
+    <div class="drawer-header">
+      <div class="drawer-tabs" role="tablist">
+        <button class="drawer-tab is-active" data-tab="spots" role="tab" aria-selected="true">景点名录</button>
+        <button class="drawer-tab" data-tab="routes" role="tab" aria-selected="false">经典路线</button>
+      </div>
+      <button class="drawer-toggle" id="btn-drawer-toggle" title="折叠/展开目录" aria-label="折叠或展开目录">‹</button>
+    </div>
+    <div class="drawer-body" id="drawer-body">
+      <div class="tab-panel is-active" id="panel-spots"></div>
+      <div class="tab-panel" id="panel-routes"></div>
+    </div>
+  </nav>
+
+  <!-- 底部路线提示条（激活路线时出现） -->
+  <div class="route-banner is-hidden" id="route-banner">
+    <span class="route-banner-dot"></span>
+    <span class="route-banner-text" id="route-banner-text"></span>
+    <button class="route-banner-clear" id="btn-clear-route">收起路线</button>
+  </div>
+
+  <!-- 右侧博物馆展签风景点详情卡 -->
+  <section class="exhibit-card is-hidden" id="exhibit-card" aria-live="polite" aria-label="景点详情展签">
+    <button class="card-close" id="btn-card-close" title="关闭详情 (Esc)" aria-label="关闭详情">×</button>
+    <div class="card-corner tl"></div>
+    <div class="card-corner tr"></div>
+    <div class="card-corner bl"></div>
+    <div class="card-corner br"></div>
+    <div class="card-head">
+      <div class="card-index-row">
+        <span class="card-num" id="card-num">01</span>
+        <span class="card-zone" id="card-zone">鼓浪屿</span>
+        <span class="card-category" id="card-category">世遗地标</span>
+      </div>
+      <h2 class="card-title" id="card-title">日光岩</h2>
+      <div class="card-en" id="card-en">Sunlight Rock · Kulangsu</div>
+      <div class="card-tags" id="card-tags"></div>
+    </div>
+    <div class="card-meta-grid">
+      <div class="meta-item">
+        <span class="meta-label">门票</span>
+        <span class="meta-val" id="card-ticket">联票/单购</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">开放</span>
+        <span class="meta-val" id="card-hours">全天/日间</span>
+      </div>
+    </div>
+    <div class="card-scroll">
+      <div class="card-section">
+        <h3 class="sec-title">位置与抵达</h3>
+        <p class="sec-text" id="card-location"></p>
+      </div>
+      <div class="card-section">
+        <h3 class="sec-title">建筑与风光看点</h3>
+        <ul class="sec-list" id="card-highlights"></ul>
+      </div>
+      <div class="card-section">
+        <h3 class="sec-title">游玩 Tips</h3>
+        <ul class="sec-list tips-list" id="card-tips"></ul>
+      </div>
+      <div class="card-section card-food-box" id="card-food-wrap">
+        <span class="food-badge">周边风味</span>
+        <span id="card-food"></span>
+      </div>
+    </div>
+    <div class="card-footer">
+      <button class="nav-step-btn" id="btn-prev-spot">‹ 上一处</button>
+      <button class="nav-step-btn is-primary" id="btn-focus-spot">居中特写</button>
+      <button class="nav-step-btn" id="btn-next-spot">下一处 ›</button>
+    </div>
+  </section>
+
+  <!-- 悬浮微提示与比例尺 -->
+  <footer class="museum-footer">
+    <div class="scale-legend">
+      <span class="compass-mini" aria-hidden="true">北 ↑</span>
+      <span class="legend-sep">|</span>
+      <span>18 处核心地标 · 鼓浪屿 / 思明老城 / 厦大南普陀 / 环岛海岸 / 集美学村</span>
+    </div>
+    <div class="hint-text" id="hint-text">提示：点击任意微缩建筑或序号标牌查看展签详情</div>
+  </footer>
+
+  <!-- 加载遮罩 -->
+  <div class="loading-overlay" id="loading-overlay">
+    <div class="loading-inner">
+      <div class="loading-seal">鹭</div>
+      <div class="loading-title">正在筑造「厦门 · 海上花园」微缩沙盘…</div>
+      <div class="loading-bar"><div class="loading-bar-fill" id="loading-bar-fill"></div></div>
+      <div class="loading-sub" id="loading-sub">烘焙山水地貌与古建纹理</div>
+    </div>
+  </div>
+
+  <!-- 依赖脚本（本地 classic build，双击 file:// 与 http://localhost 均可直接运行） -->
+  <script src="./vendor/three.min.js"></script>
+  <script src="./vendor/OrbitControls.js"></script>
+  <script src="./vendor/RoomEnvironment.js"></script>
+  <script src="./vendor/BufferGeometryUtils.js"></script>
+
+  <!-- 沙盘数据与模块 -->
+  <script src="./src/data/xiamenData.js"></script>
+  <script src="./src/core/math.js"></script>
+  <script src="./src/core/textures.js"></script>
+  <script src="./src/builders/architecture.js"></script>
+  <script src="./src/builders/terrain.js"></script>
+  <script src="./src/builders/landmarks.js"></script>
+  <script src="./src/builders/environment.js"></script>
+  <script src="./src/scene/lighting.js"></script>
+  <script src="./src/scene/dioramaApp.js"></script>
+  <script src="./src/ui/hud.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+      if (window.XiamenDiorama && typeof window.XiamenDiorama.boot === 'function') {
+        window.XiamenDiorama.boot();
+      }
+    });
+  </script>
+</body>
+</html>
